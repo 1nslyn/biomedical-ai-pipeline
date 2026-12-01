@@ -6,6 +6,267 @@
 #
 # Field reference: CONTRIBUTING.md
 
+- date: 2026-11
+  title: Deep learning-based analysis of routine histopathology slides predicts response to PARP inhibitors in high grade serous ovarian cancer
+  url: https://www.nature.com/articles/s41467-026-79239-5
+  doi: 10.1038/s41467-026-79239-5
+  venue: Nat. Commun.
+  authors:
+    first: {name: Ramin Nakhli}
+    last: {name: Ali Bashashati}
+  model:
+    name: COPILOT 2.0
+    repo: https://github.com/AIMLab-UBC/PARPath
+    license: PolyForm-Noncommercial-1.0.0 (code)
+  params: null
+  params_status: not published
+  training_slides: 1,276 (OV-TCGA)
+  pretraining: [none]
+  pretraining_short: none — reuses ImageNet ResNet34
+  backbone: >-
+    HoVer-Net localizes nuclei, and an ImageNet-pretrained ResNet34 embeds crops
+    around them. A hierarchical graph network aggregates local cell neighborhoods;
+    attention pools the resulting slide embeddings per patient for survival scoring.
+  pretraining_detail: >-
+    The study does not introduce a new pretraining stage. The graph-based model
+    is trained with a survival negative log-likelihood on the platinum-taxane cohort.
+  data:
+    description: >-
+      OV-TCGA H&E training data span 1,276 WSIs from 519 patients with high-grade
+      serous ovarian cancer. External platinum-taxane validation uses CAN-HGSOC
+      (95 patients; 215 WSIs) and OTTA (3,810 patients; tissue microarrays).
+      A separate external cohort comprises 118 BRCA-wildtype patients receiving
+      niraparib maintenance.
+    scale: {training WSI: 1276, training patients: 519, external platinum-taxane patients: 3905, external niraparib patients: 118}
+  tasks: [survival prediction, risk prediction]
+  tasks_detail: >-
+    Stratifies survival outcomes on platinum-taxane and niraparib-treated cohorts,
+    applying the development threshold to external cohorts without fine-tuning.
+    The niraparib cohort does not establish PARP inhibitor-specific benefit because
+    there is no comparable non-PARPi arm. The code repository uses the name PARPath.
+  modalities: [histopathology]
+  performance:
+    - {benchmark: "Niraparib cohort (n = 118), high vs low risk", metric: overall survival HR, value: "3.07", note: "95% CI 1.70–5.49; retrospective association."}
+    - {benchmark: "Niraparib cohort (n = 118), high vs low risk", metric: progression-free survival HR, value: "1.65", note: "95% CI 1.07–2.55; median PFS 8.0 vs 14.6 months."}
+  verify:
+    - No parameter count found in the paper Methods or author repository README. The repository calls the implementation PARPath; downloadable trained checkpoints were not verified.
+
+- date: 2026-11
+  title: Heterogeneity co-evolves with architecture to determine colon cancer outcome
+  url: https://www.nature.com/articles/s41586-026-11301-0
+  doi: 10.1038/s41586-026-11301-0
+  venue: Nature
+  authors:
+    first: {name: Fabien Bertillot}
+    last: {name: Yekaterina A. Miroshnikova}
+  model:
+    name: CRC architecture framework
+  params: null
+  params_status: not published
+  training_slides: none (TMA cores)
+  pretraining: [supervised]
+  pretraining_short: supervised U-Net on annotated TMA cores
+  backbone: >-
+    A supervised U-Net learns tile embeddings from immunofluorescence tissue
+    microarray images; multinomial logistic regression labels glandular, solid
+    and fragmented tumor architecture, plus non-tumor classes. A separate
+    Cellpose-based stage quantifies nuclei.
+  pretraining_detail: >-
+    This is a task-specific workflow, not a general-purpose foundation model.
+    The architecture U-Net trains on 196 archetypal cores; the downstream
+    classifier trains on 1,154 labeled tiles from 760 cores.
+  data:
+    description: >-
+      The development study used resection specimens from a Central Finland
+      colorectal cancer cohort of 1,342 patients, with pan-epithelial and
+      DAPI staining for architecture and nuclear measurements. A separate
+      270-patient cohort validated the association in its microsatellite-stable
+      subgroup. The U-Net was reused but the classifier was retrained with
+      additional labels.
+    scale: {development patients: 1342, architecture training cores: 196, classifier training tiles: 1154, validation patients: 270}
+  tasks: [segmentation, classification, prognosis]
+  tasks_detail: >-
+    Quantifies architecture and nuclear morphology and studies their association
+    with disease-specific survival. The architecture workflow requires
+    membrane staining; it is not presented as a routine H&E-only predictor.
+  modalities: [histopathology, microscopy]
+  performance:
+    - {benchmark: Stage II–III microsatellite-stable colorectal cancer, metric: association with disease-specific survival, value: poorer survival with fragmented architecture, note: "Association persists after covariate adjustment; not a discrimination score."}
+    - {benchmark: Independent cohort (270 total), microsatellite-stable subgroup, metric: prognostic association, value: replicated, note: "The U-Net transferred but the downstream classifier was retrained with 205 additional annotated tiles."}
+  verify:
+    - CRC architecture framework is a descriptive catalogue label, not an author-assigned model name. The article cites Zenodo code (10.5281/zenodo.20407001) and ONNX weights (10.5281/zenodo.20343193), but neither artifact landing page independently resolved during review; no direct artifact links are rendered. No parameter count was verified in the article.
+
+- date: 2026-11
+  title: A subspecialty diagnostic system powered by self-supervised learning for cervical histopathology
+  url: https://www.nature.com/articles/s41467-026-79121-4
+  doi: 10.1038/s41467-026-79121-4
+  venue: Nat. Commun.
+  authors:
+    first: {name: Yizhi Wang}
+    last: {name: Yonghong He}
+  model:
+    name: CerS-Path
+    repo: https://github.com/rainyfog/CerS-Path
+    weights: https://huggingface.co/Rainy-fog/CerS-Path
+    license: MIT (code; weights gated)
+  params: null
+  params_status: not published
+  training_slides: ~115K (visual pretraining)
+  pretraining: [DINOv2, self-supervised, CLIP, instruction tuning]
+  pretraining_short: DINOv2 → image–text → instruction tuning
+  backbone: >-
+    CerS-V is a cervical pathology vision transformer initialized from UNI.
+    CerS-M adds a multimodal pathway, which the system combines with
+    task-specific modules for cervical pathology workflows.
+  pretraining_detail: >-
+    Visual self-supervision on roughly 190 million tissue patches is followed
+    by image–text mapping on 2.5 million pairs. Instruction tuning uses 3,890
+    curated instances. The resulting system is adapted to 30 diagnostic tasks.
+  data:
+    description: >-
+      The CerS-140K collection includes about 115,000 cervical WSIs for visual
+      pretraining and about 25,000 for downstream evaluation and enhancement.
+      These numbers refer to different uses of the dataset, not to two
+      additive pretraining datasets.
+    scale: {visual pretraining WSI: 115000, visual pretraining patches: 190000000, image-text pairs: 2500000, downstream WSI: 25000}
+  tasks: [detection, grading, subtyping, visual question answering, report generation]
+  tasks_detail: >-
+    Supports histology-based lesion screening, grading, subtyping, quantitative
+    analysis, rare cancer detection and prediction, plus multimodal question
+    answering and report generation.
+  modalities: [histopathology, text]
+  performance:
+    - {benchmark: Diagnostic task comparison with UNI, metric: tasks with better performance, value: 26 of 30, note: "Comparison across different task metrics, not a single accuracy."}
+    - {benchmark: Six independent retrospective and prospective cohorts, metric: lesion detection sensitivity, value: up to 99%, note: "Best observed sensitivity, not a pooled six-cohort estimate."}
+  verify:
+    - Accepted article in press. No aggregate system parameter count verified in the author manuscript or model card; do not infer it from a backbone.
+
+- date: 2026-09
+  title: A universal visual foundation model for computational cytopathology
+  url: https://www.nature.com/articles/s43018-026-01240-0
+  doi: 10.1038/s43018-026-01240-0
+  venue: Nat. Cancer
+  authors:
+    first: {name: Xueyi Zheng}
+    last: {name: Muyan Cai}
+  model:
+    name: CROWN
+    repo: https://github.com/LexieK7/CROWN
+    weights: https://huggingface.co/LexieK/Crown
+    license: Apache-2.0 (weights metadata; gated)
+  params: null
+  params_status: not published
+  training_slides: '>26K cytology WSIs'
+  pretraining: [DINOv2, self-supervised]
+  pretraining_short: DINOv2
+  backbone: Visual feature encoder using the authors' ViT-L/16 configuration.
+  pretraining_detail: >-
+    DINOv2-style self-supervision on more than 10 million cytology image
+    patches without manually annotated pretraining labels.
+  data:
+    description: >-
+      The nonpublic pretraining patches come from more than 26,000 WSIs
+      covering multiple organ types in the SMH and ZPH cohorts. Evaluation
+      spans private and public cytology datasets.
+    scale: {evaluation task-setting combinations: 202}
+  tasks: [classification, segmentation, detection, retrieval, benchmarking]
+  tasks_detail: >-
+    Evaluated on patch classification, segmentation, object detection,
+    image retrieval and weakly supervised slide-level prediction in
+    cytopathology. The authors' weight release is gated; the article
+    describes code and weights access for academic research.
+  modalities: [microscopy]
+  performance:
+    - {benchmark: Patch classification, metric: accuracy, value: greater than 95% in 48 evaluations, note: Counts of evaluation settings rather than pooled accuracy.}
+    - {benchmark: Patch classification, metric: accuracy, value: greater than 98% in 22 evaluations, note: Higher threshold within the patch-classification evaluations.}
+  verify:
+    - Figure 1 provides the training-slide lower bound. No exact parameter total was verified from the article, code repository or model card. Hugging Face tags the gated weights Apache-2.0; the article links the OSF benchmark (https://osf.io/5pwhs), but direct access was not independently verified.
+
+- date: 2026-10
+  title: Comparative analysis of end-to-end learning and foundation models for clinical-grade prostate pathology
+  url: https://www.nature.com/articles/s41467-026-78996-7
+  doi: 10.1038/s41467-026-78996-7
+  venue: Nat. Commun.
+  authors:
+    first: {name: Nita Mulliqi}
+    last: {name: Kimmo Kartasalo}
+  model:
+    name: Prostate FM vs end-to-end benchmark
+  params: null
+  params_status: n/a
+  training_slides: 51,247 WSIs
+  pretraining: [none]
+  pretraining_short: none — benchmark of existing backbones
+  backbone: >-
+    A shared gated attention MIL and primary/secondary Gleason prediction
+    setup compares end-to-end ImageNet-initialized EfficientNetV2-S against
+    frozen UNI and Virchow2 feature extractors.
+  pretraining_detail: >-
+    No new foundation model is pretrained. Models are evaluated across
+    different amounts of labeled training data.
+  data:
+    description: >-
+      International prostate biopsy data comprise 78,025 digital scans from
+      54,231 physical slides and 6,268 patients at 15 sites. The training
+      partition contains 51,247 scans from 34,344 physical slides.
+    scale: {training WSI: 51247, training physical slides: 34344, total WSI: 78025, total patients: 6268, sites: 15}
+  tasks: [grading, detection, benchmarking]
+  tasks_detail: >-
+    Evaluates prostate cancer detection and ISUP grade agreement, label
+    efficiency, difficult morphologies, and computational cost; the
+    foundation-model advantage depends on label availability.
+  modalities: [histopathology]
+  performance:
+    - {benchmark: External ISUP grading, metric: quadratic weighted Cohen kappa, value: 0.868 / 0.856 / 0.849, note: "Full training: end-to-end / UNI / Virchow2."}
+    - {benchmark: External ISUP grading, metric: quadratic weighted Cohen kappa, value: 0.628 / 0.637 / 0.821, note: "At 1% of labeled training data; same method order."}
+  verify:
+    - Editorial label for a comparison, not a named foundation model. The study does not publicly release the end-to-end model code.
+
+- date: 2026-09
+  title: A clinically oriented foundation model for intraoperative pathology
+  url: https://www.nature.com/articles/s41591-026-04703-0
+  doi: 10.1038/s41591-026-04703-0
+  venue: Nat. Med.
+  authors:
+    first: {name: Zihan Zhao}
+    last: {name: Muyan Cai}
+  model:
+    name: CRISP
+    repo: https://github.com/FT-ZHOU-ZZZ/CRISP
+    weights: https://huggingface.co/FTZhou/CRISP
+    license: MIT (weights metadata; gated)
+  params: 633M
+  params_scope: tile enc.
+  training_slides: 81,667 frozen-section WSIs
+  pretraining: [DINO, self-supervised]
+  pretraining_short: DINO-style frozen-section adaptation
+  backbone: >-
+    Virchow2-based tile encoder with low-rank adaptation for
+    intraoperative frozen sections; extracted features can feed
+    attention-based MIL for slide or case classification.
+  pretraining_detail: >-
+    DINO teacher–student self-supervision adapts Virchow2 on about 50 million
+    frozen-section patches using 2 million trainable LoRA parameters; the
+    remaining encoder weights are frozen.
+  data:
+    description: >-
+      The overall collection contains 103,797 frozen-section slides, primarily
+      from ten medical centers. The 81,667-slide pretraining subset comes
+      from three centers and TCGA. The study includes 98 retrospective tasks
+      and a prospective observational cohort of 3,064 consecutive patients.
+    scale: {study slides: 103797, pretraining slides: 81667, retrospective tasks: 98, prospective patients: 3064}
+  tasks: [classification, detection, diagnosis, benchmarking]
+  tasks_detail: >-
+    Addresses benign–malignant discrimination, pan-cancer detection and
+    intraoperative diagnostic decisions, with retrospective testing and
+    prospective observational evaluation.
+  modalities: [histopathology]
+  performance:
+    - {benchmark: Prospective clinical cohort, metric: cases with surgical decisions informed, value: 92.6%, note: "Workflow measure reported by the authors, not diagnostic accuracy."}
+    - {benchmark: 21 retrospective malignancy-discrimination tasks, metric: mean AUROC, value: "0.970", note: "In the 14-task subset from unseen institutions, mean AUROC was 0.967."}
+  verify:
+    - The published article supplies the slide split and encoder parameter count; the older model card summarizes a different study cohort. The MIT tag refers to the gated weight card, not a verified code license or the underlying Virchow2 terms.
+
 - date: 2026-09
   title: Ensemble learning of pathology foundation models for precision oncology
   # _source: bibliographic fields from scripts/fetch_meta.py (Crossref); the url is the
